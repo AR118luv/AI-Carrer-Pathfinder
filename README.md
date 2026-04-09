@@ -1,148 +1,99 @@
-# AI Career Pathfinder 🚀
+# AI Career Pathfinder v2.0 🚀
 
-An AI-powered career development platform that helps professionals analyze their resumes, match with job requirements, and create personalized learning roadmaps to land their dream jobs.
+> **The ultimate professional transformation suite. Don't just find a job—architect a brand-new career.**
 
-![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![React](https://img.shields.io/badge/React-18.x-61DAFB)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.109.x-009688)
+AI Career Pathfinder is a premium, AI-driven ecosystem designed for career pivots and professional rebranding. Beyond simple resume parsing, it leverages NLP and transition logic to map the exact distance between who you are and who you want to become.
 
-## ✨ Features
+---
 
-- **AI-Powered Resume Analysis** - Advanced AI analyzes your resume against job requirements to identify skill gaps and strengths
-- **Job Description Matching** - Paste any job description and get instant compatibility analysis
-- **Personalized Learning Roadmaps** - Receive custom learning paths with courses, projects, and resources tailored to your career goals
-- **Skill Matching Score** - Get precise compatibility scores with detailed insights to optimize your applications
-- **Progress Tracking** - Monitor your growth with comprehensive analytics and historical performance data
-- **Multi-Format Support** - Supports PDF and DOCX resume uploads
+## ✨ Core Pillars of Transformation
 
-## 🛠️ Tech Stack
+### 🏎️ Career Pivot Simulator
+**Move from Y to X with zero guesswork.**
+Our proprietary gap-diff engine computes the distance between roles.
+- **Transferable Skill Analysis**: Identifies exactly which 10% of your experience validates your move.
+- **Role-to-Role Mapping**: Provides a 6-month, 3-phase transformation plan for any target industry.
+- **Salary Benchmarking**: Real-time delta calculations to quantify your pivot’s ROI.
+
+### 🎭 AI Brand Architect
+**Translate your past into their future.** 
+A professional "Studio" UI that rewrites your professional identity.
+- **LinkedIn Studio**: SEO-optimized headlines and "About" summaries generated for recruiter priority.
+- **Experience Translator**: Automatically re-phrases legacy context using target role keywords.
+- **Photo Advisor**: Contextual tips for role-specific professional headshots.
+
+### 🗺️ Adaptive Learning Roadmaps
+**Dynamic growth paths that evolve with you.**
+- **Project-Based Learning**: Get GitHub project recommendations tailored to your specific skill gaps.
+- **Video Learning**: Curated YouTube resources for rapid upskilling.
+- **Skill-Match Gages**: Visual feedback on your readiness for high-stakes interviews.
+
+---
+
+## 🛠️ Tech Stack & Architecture
 
 ### Frontend
-- **React 18** - UI framework
-- **TypeScript** - Type safety
-- **Vite** - Build tool
-- **Tailwind CSS** - Styling
-- **Supabase** - Authentication & database
-- **Lucide React** - Icons
+- **System**: React 18 + Vite (SPA Architecture)
+- **Styling**: Vanilla CSS + Tailwind (Premium Glassmorphic Design)
+- **Navigation**: Client-side React Router (Zero-reload transitions)
+- **Visuals**: Lucide Icons & Multi-tier Tabbed Interfaces
 
 ### Backend
-- **FastAPI** - Python web framework
-- **PDFPlumber** - PDF text extraction
-- **python-docx** - DOCX text extraction
-- **TextBlob** - NLP processing
-- **scikit-learn** - ML algorithms
-- **YouTube Data API** - Video resources
-- **GitHub API** - Project recommendations
+- **Engine**: FastAPI (High-performance Python)
+- **AI/NLP**: Scikit-Learn (Semantic Matching) & Roll-based Transition Logic
+- **Data**: SQLite (Role Profiles & User Analytics)
+- **Extraction**: PDFPlumber & Python-Docx
 
-## 🚀 Getting Started
+---
 
-### Prerequisites
+## 🚀 Quick Start
 
+### 1. Requirements
 - Node.js 18+
 - Python 3.9+
-- npm or yarn
+- [Optional] YouTube Data API Key
 
-### Frontend Setup
-
-```
-bash
-# Navigate to project directory
-cd "AI Carrer Pathfinder"
-
+### 2. Frontend Installation
+```bash
 # Install dependencies
 npm install
 
 # Start development server
-npm run dev
+npm run dev -- --port 5176
 ```
 
-The frontend will be available at `http://localhost:5173`
-
-### Backend Setup
-
-```
-bash
-# Navigate to backend directory
+### 3. Backend Installation
+```bash
 cd backend
-
-# Create virtual environment
-python -m venv venv
-
-# Activate virtual environment (Windows)
-venv\Scripts\activate
-
-# Install dependencies
 pip install -r requirements.txt
-
-# Start the backend server
-python main.py
+python -m uvicorn main:app --port 8000 --reload
 ```
-
-The backend API will be available at `http://localhost:8000`
-
-### Environment Variables
-
-Create a `.env` file in the backend directory:
-
-```
-env
-# Required for YouTube video recommendations
-YOUTUBE_API_KEY=your_youtube_api_key
-
-# Required for GitHub project recommendations  
-GITHUB_TOKEN=your_github_token
-```
-
-## 📁 Project Structure
-
-```
-AI Career Pathfinder/
-├── src/                      # Frontend source code
-│   ├── components/          # React components
-│   │   ├── analysis/       # Analysis components
-│   │   ├── auth/           # Authentication components
-│   │   ├── layout/         # Layout components
-│   │   ├── results/        # Results display components
-│   │   └── ui/             # UI components
-│   ├── contexts/           # React contexts
-│   ├── lib/                # Utility libraries
-│   ├── pages/              # Page components
-│   └── App.tsx             # Main app component
-├── backend/                 # Backend source code
-│   ├── main.py             # FastAPI application
-│   ├── database.py         # Database operations
-│   ├── user_auth.py        # User authentication
-│   └── requirements.txt    # Python dependencies
-└── README.md               # This file
-```
-
-## 🔌 API Endpoints
-
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/v1/analyze` | POST | Analyze resume against job description |
-| `/api/v1/history/{user_id}` | GET | Get user's analysis history |
-| `/api/v1/analysis/{analysis_id}` | GET | Get specific analysis |
-| `/api/v1/save-analysis` | POST | Save analysis to database |
-
-## 📊 How It Works
-
-1. **Upload Your Resume** - Simply drag and drop your resume (PDF or DOCX)
-2. **Add Job Description** - Paste the job posting you're interested in
-3. **Get Your Roadmap** - Receive detailed insights, skill gaps, and a personalized learning plan
-
-## 🤝 Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-## 📄 License
-
-This project is licensed under the MIT License.
-
-## 👤 Author
-
-- GitHub: [@AR118luv](https://github.com/AR118luv)
 
 ---
 
+## 📁 Project Structure
+
+| Component | Responsibility |
+|-----------|----------------|
+| `PivotSimulatorPage` | Role-to-role gap analysis & roadmap generation |
+| `BrandArchitectPage` | Professional studio for LinkedIn & Resume rebranding |
+| `AnalysisPage` | Deep-dive resume/job description semantic matching |
+| `semantic_matcher` | Core NLP logic for skill similarity & gap detection |
+
+---
+
+## 🔌 API Summary
+
+| Endpoint | Method | Result |
+|----------|--------|--------|
+| `/api/v1/pivot-simulate` | POST | 3-Phase Transformation Roadmap |
+| `/api/v1/brand-architect` | POST | LinkedIn Header, Summary, & Experience Suite |
+| `/api/v1/analyze` | POST | Resume-to-Job Match Score & Insights |
+
+---
+
+## 👤 Author
+- **GitHub**: [@AR118luv](https://github.com/AR118luv)
+
+---
+*Developed with ❤️ to empower the next generation of domain-experts.*

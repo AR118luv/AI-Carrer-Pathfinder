@@ -1,18 +1,20 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
+# Build
+dist/
+dist-ssr/
+node_modules/
 
-node_modules
-dist
-dist-ssr
-*.local
+# Python
+__pycache__/
+*.pyc
+venv/
+.env
+.pytest_cache/
 
-# Editor directories and files
+# Data
+*.db
+backend/*.db
+
+# Misc
 .vscode/*
 !.vscode/extensions.json
 .idea
@@ -22,4 +24,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-.env
+*.bat
+API_CONTRACT.md
+update_permissions.py
+backend/sample_resume.docx

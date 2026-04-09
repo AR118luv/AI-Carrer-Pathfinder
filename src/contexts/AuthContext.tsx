@@ -7,6 +7,7 @@ interface UserData {
   targetRole?: string;
   username?: string;
   email?: string;
+  created_at?: string;
 }
 
 interface AuthContextType {
@@ -48,7 +49,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signUp = async (email: string, password: string, userData?: UserData) => {
     try {
-      const response = await fetch('http://localhost:8001/register', {
+      const response = await fetch('http://localhost:8000/register', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -75,7 +76,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signIn = async (email: string, password: string) => {
     try {
-      const response = await fetch('http://localhost:8001/login', {
+      const response = await fetch('http://localhost:8000/login', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -90,13 +91,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw new Error(errorData.detail || 'Login failed');
       }
       
-      // Store user in state and localStorage
-      const userData: UserData = {
-        username: email,
-        email: email,
-        fullName: '',
-        targetRole: '',
-      };
+      const data = await response.json();
+      const userData: UserData = data.user;
+      
       setUser(userData);
       localStorage.setItem('user', JSON.stringify(userData));
       toast.success('Signed in successfully!');

@@ -62,7 +62,8 @@ const RegisterPage = () => {
       });
       navigate('/dashboard');
     } catch (error) {
-      console.error('Registration error:', error);
+      const message = error instanceof Error ? error.message : 'Registration failed';
+      setErrors({ email: message }); // Display error on email field as a fallback
     } finally {
       setLoading(false);
     }
@@ -178,13 +179,13 @@ const RegisterPage = () => {
               />
               <label className="ml-2 text-sm text-gray-600">
                 I agree to the{' '}
-                <a href="#" className="text-blue-600 hover:text-blue-800 transition-colors duration-200">
+                <Link to="/dashboard" title="Terms of Service" className="text-blue-600 hover:text-blue-800 transition-colors duration-200">
                   Terms of Service
-                </a>{' '}
+                </Link>{' '}
                 and{' '}
-                <a href="#" className="text-blue-600 hover:text-blue-800 transition-colors duration-200">
+                <Link to="/dashboard" title="Privacy Policy" className="text-blue-600 hover:text-blue-800 transition-colors duration-200">
                   Privacy Policy
-                </a>
+                </Link>
               </label>
             </div>
 

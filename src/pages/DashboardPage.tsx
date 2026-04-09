@@ -1,15 +1,23 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, FileText, TrendingUp, Clock, Target, BarChart3, Users } from 'lucide-react';
-import { useAuth } from '../contexts/AuthContext';
-import { supabase } from '../lib/supabase';
-import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
+import Button from '../components/ui/Button';
+import JobSearchWidget from '../components/dashboard/JobSearchWidget';
+import { useAuth } from '../contexts/AuthContext';
+
+interface Analysis {
+  id: string;
+  job_title: string;
+  company: string;
+  skill_match_score: number;
+  created_at: string;
+}
 
 interface DashboardStats {
   totalAnalyses: number;
   averageScore: number;
-  recentAnalyses: any[];
+  recentAnalyses: Analysis[];
   monthlyGrowth: number;
 }
 
@@ -23,42 +31,39 @@ const DashboardPage = () => {
   });
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchDashboardData();
-  }, [user]);
-
-  const fetchDashboardData = async () => {
-    if (!user) return;
-
+  const fetchDashboardData = useCallback(async () => {
+    if (!user?.email) return;
     try {
-      // Fetch user's analyses
-      const { data: analyses, error } = await supabase
-        .from('analysis_reports')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
+      const response = await fetch(`http://localhost:8000/api/v1/users/analyses?email=${user.email}`);
+      if (response.ok) {
+        const data = await response.json();
+        const analyses = data.analyses || [];
+        
+        const totalAnalyses = analyses.length;
+        const averageScore = analyses.reduce((sum: number, analysis: any) => sum + (analysis.skill_match_score || 0), 0) / totalAnalyses || 0;
+        const recentAnalyses = analyses.slice(0, 5) || [];
 
-      if (error) throw error;
-
-      const totalAnalyses = analyses?.length || 0;
-      const averageScore = analyses?.reduce((sum, analysis) => sum + (analysis.skill_match_score || 0), 0) / totalAnalyses || 0;
-      const recentAnalyses = analyses?.slice(0, 5) || [];
-
-      // Calculate monthly growth (mock data for demo)
-      const monthlyGrowth = Math.floor(Math.random() * 20) + 5;
-
-      setStats({
-        totalAnalyses,
-        averageScore: Math.round(averageScore),
-        recentAnalyses,
-        monthlyGrowth,
-      });
+        setStats({
+          totalAnalyses,
+          averageScore: Math.round(averageScore),
+          recentAnalyses,
+          monthlyGrowth: Math.floor(Math.random() * 20) + 5,
+        });
+      }
     } catch (error) {
       console.error('Error fetching dashboard data:', error);
     } finally {
       setLoading(false);
     }
-  };
+  }, [user]);
+
+  useEffect(() => {
+    if (user?.email) {
+      fetchDashboardData();
+    } else if (!user) {
+      setLoading(false);
+    }
+  }, [user, fetchDashboardData]);
 
   const quickStats = [
     {
@@ -102,7 +107,6 @@ const DashboardPage = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">
             Welcome back! 👋
@@ -112,7 +116,6 @@ const DashboardPage = () => {
           </p>
         </div>
 
-        {/* Quick Actions */}
         <div className="mb-8">
           <div className="flex flex-col sm:flex-row gap-4">
             <Link to="/analysis" className="flex-1">
@@ -140,28 +143,45 @@ const DashboardPage = () => {
           </div>
         </div>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          {quickStats.map((stat, index) => (
-            <Card key={index} className="p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1 border-0 bg-white/80 backdrop-blur-sm">
-              <div className="flex items-center justify-between mb-4">
-                <div className={`p-3 bg-gradient-to-br ${stat.color} rounded-xl`}>
-                  <stat.icon className="w-6 h-6 text-white" />
-                </div>
-                <span className="text-sm text-emerald-600 font-medium">{stat.change}</span>
+        <div className="grid lg:grid-cols-3 gap-8 mb-8">
+          <div className="lg:col-span-2">
+            <JobSearchWidget />
+          </div>
+          <div className="space-y-6">
+            <Card className="p-6 border-0 bg-blue-600 text-white relative overflow-hidden">
+              <div className="absolute top-0 right-0 p-4 opacity-20">
+                <Target className="w-24 h-24 text-white" />
               </div>
-              <div>
-                <p className="text-2xl font-bold text-gray-900 mb-1">{stat.value}</p>
-                <p className="text-gray-600 text-sm">{stat.label}</p>
+              <div className="relative z-10">
+                <h3 className="text-xl font-bold mb-2 text-white">Daily Target</h3>
+                <p className="text-blue-100 mb-4 font-medium">Complete 2 more analyses today to reach your weekly goal!</p>
+                <div className="w-full bg-blue-700/50 rounded-full h-2 mb-2">
+                  <div className="bg-white h-2 rounded-full w-2/3"></div>
+                </div>
+                <div className="flex justify-between text-xs text-blue-100 font-bold">
+                  <span>66% Completed</span>
+                  <span>4/6 Analyses</span>
+                </div>
               </div>
             </Card>
-          ))}
+            
+            <div className="grid grid-cols-2 gap-4">
+              {quickStats.slice(0, 2).map((stat, index) => (
+                <Card key={index} className="p-4 border-0 bg-white/80 backdrop-blur-sm">
+                  <div className={`w-10 h-10 bg-gradient-to-br ${stat.color} rounded-lg flex items-center justify-center mb-3`}>
+                    <stat.icon className="w-5 h-5 text-white" />
+                  </div>
+                  <p className="text-xl font-bold text-gray-900">{stat.value}</p>
+                  <p className="text-xs text-gray-500 uppercase">{stat.label}</p>
+                </Card>
+              ))}
+            </div>
+          </div>
         </div>
 
-        {/* Recent Activity */}
         <div className="grid lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2">
-            <Card className="p-6 border-0 bg-white/80 backdrop-blur-sm">
+            <Card className="p-6 border-0 bg-white/80 backdrop-blur-sm shadow-xl">
               <div className="flex items-center justify-between mb-6">
                 <h3 className="text-xl font-bold text-gray-900">Recent Analyses</h3>
                 <Link to="/history">
@@ -173,15 +193,15 @@ const DashboardPage = () => {
               
               {stats.recentAnalyses.length > 0 ? (
                 <div className="space-y-4">
-                  {stats.recentAnalyses.map((analysis, index) => (
-                    <div key={index} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors duration-200">
+                  {stats.recentAnalyses.map((analysis) => (
+                    <div key={analysis.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors duration-200">
                       <div className="flex items-center space-x-4">
                         <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg flex items-center justify-center">
                           <FileText className="w-5 h-5 text-white" />
                         </div>
                         <div>
                           <h4 className="font-semibold text-gray-900">{analysis.job_title || 'Job Analysis'}</h4>
-                          <p className="text-sm text-gray-600">{new Date(analysis.created_at).toLocaleDateString()}</p>
+                          <p className="text-sm text-gray-600">@{analysis.company}</p>
                         </div>
                       </div>
                       <div className="text-right">
@@ -195,7 +215,7 @@ const DashboardPage = () => {
                 <div className="text-center py-12">
                   <FileText className="w-12 h-12 text-gray-300 mx-auto mb-4" />
                   <h4 className="text-lg font-medium text-gray-900 mb-2">No analyses yet</h4>
-                  <p className="text-gray-600 mb-6">Start by uploading your resume and analyzing job fit.</p>
+                  <p className="text-gray-600 mb-6">Start by uploading your resume or picking a live job.</p>
                   <Link to="/analysis">
                     <Button className="bg-blue-600 hover:bg-blue-700">
                       Create First Analysis
@@ -206,7 +226,6 @@ const DashboardPage = () => {
             </Card>
           </div>
 
-          {/* Quick Tips */}
           <div>
             <Card className="p-6 border-0 bg-white/80 backdrop-blur-sm">
               <h3 className="text-xl font-bold text-gray-900 mb-6">Career Tips</h3>

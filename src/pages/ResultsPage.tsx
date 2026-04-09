@@ -1,81 +1,40 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Download, Share2, Target, TrendingUp, BookOpen, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Download, Share2, Target, TrendingUp, BookOpen, AlertCircle, MessageSquare, Zap } from 'lucide-react';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import SkillMatchGauge from '../components/results/SkillMatchGauge';
 import StrengthsWeaknesses from '../components/results/StrengthsWeaknesses';
-import LearningRoadmap from '../components/results/LearningRoadmap';
+import AdaptiveRoadmap from '../components/results/AdaptiveRoadmap';
 import ResumeInsights from '../components/results/ResumeInsights';
-import { supabase } from '../lib/supabase';
+import MockInterview from '../components/results/MockInterview';
+interface AnalysisData {
+  skillMatchScore: number;
+  sectionScores: Record<string, number>;
+  jobTitle: string;
+  company: string;
+  createdAt: string;
+  strengths: string[];
+  weaknesses: string[];
+  roadmap: Array<{ phase: string; focus: string; duration: string }>;
+  resumeInsights: Array<{ section: string; score: number; feedback: string }>;
+  resumeScore: number;
+}
 
 const ResultsPage = () => {
   const { id } = useParams();
   const [activeTab, setActiveTab] = useState('overview');
   const [loading, setLoading] = useState(true);
-  const [analysisData, setAnalysisData] = useState<any>(null);
+  const [analysisData, setAnalysisData] = useState<AnalysisData | null>(null);
 
-  useEffect(() => {
-    if (!id) {
-      setLoading(false);
-      return;
-    }
-    fetchAnalysisData();
-  }, [id]);
-
-  const fetchAnalysisData = async () => {
-    const isValidUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id ?? '');
-
-    if (!isValidUUID) {
-      const storedData = localStorage.getItem(`analysis_${id}`) || localStorage.getItem(`analysis_db_${id}`);
-      if (storedData) {
-        const data = JSON.parse(storedData);
-        setAnalysisData({
-          skillMatchScore: data.skillMatchScore,
-          jobTitle: data.jobTitle,
-          company: data.company,
-          createdAt: new Date().toISOString(),
-          strengths: data.strengths || [],
-          weaknesses: data.weaknesses || [],
-          roadmap: data.roadmap || [],
-          resumeInsights: data.resumeInsights || [],
-        });
-      }
-      setLoading(false);
-      return;
-    }
-
+  const fetchAnalysisData = useCallback(async () => {
     try {
-      const { data: dbData, error: dbError } = await supabase
-        .from('analysis_reports')
-        .select('*')
-        .eq('id', id)
-        .single();
-
-      if (!dbError && dbData) {
-        setAnalysisData({
-          skillMatchScore: dbData.skill_match_score,
-          jobTitle: dbData.job_title,
-          company: dbData.company,
-          createdAt: dbData.created_at,
-          strengths: dbData.resume_skills || [],
-          weaknesses: dbData.missing_skills || [],
-          roadmap: dbData.roadmap || [],
-          resumeInsights: dbData.resume_insights || [],
-        });
-        setLoading(false);
-        return;
-      }
-    } catch (e) {
-      console.log('Supabase error, trying backend API');
-    }
-
-    try {
-      const response = await fetch(`http://localhost:8002/api/v1/analysis/${id}`);
+      const response = await fetch(`http://localhost:8000/api/v1/analysis/${id}`);
       if (response.ok) {
         const apiData = await response.json();
         setAnalysisData({
           skillMatchScore: apiData.skill_match_score,
+          sectionScores: apiData.sectionScores || apiData.section_scores || {},
           jobTitle: apiData.job_title,
           company: apiData.company,
           createdAt: apiData.created_at,
@@ -83,36 +42,48 @@ const ResultsPage = () => {
           weaknesses: apiData.missing_skills || [],
           roadmap: apiData.roadmap || [],
           resumeInsights: apiData.resume_insights || [],
+          resumeScore: apiData.resumeScore || 0,
         });
         setLoading(false);
         return;
       }
-    } catch (e) {
-      console.log('Backend API error, trying localStorage');
+    } catch (err) {
+      console.log('Backend API error for id:', id, err);
     }
 
     const storedData = localStorage.getItem(`analysis_${id}`) || localStorage.getItem(`analysis_db_${id}`);
     if (storedData) {
       const data = JSON.parse(storedData);
       setAnalysisData({
-        skillMatchScore: data.skillMatchScore,
-        jobTitle: data.jobTitle,
+        skillMatchScore: data.skillMatchScore || data.skill_match_score,
+        sectionScores: data.sectionScores || data.section_scores || {},
+        jobTitle: data.jobTitle || data.job_title,
         company: data.company,
-        createdAt: new Date().toISOString(),
-        strengths: data.strengths || [],
-        weaknesses: data.weaknesses || [],
+        createdAt: data.created_at || new Date().toISOString(),
+        strengths: data.strengths || data.resume_skills || [],
+        weaknesses: data.weaknesses || data.missing_skills || [],
         roadmap: data.roadmap || [],
-        resumeInsights: data.resumeInsights || [],
+        resumeInsights: data.resumeInsights || data.resume_insights || [],
+        resumeScore: data.resumeScore || data.resume_score || 0,
       });
     }
     setLoading(false);
-  };
+  }, [id]);
+
+  useEffect(() => {
+    if (!id) {
+      setLoading(false);
+      return;
+    }
+    fetchAnalysisData();
+  }, [id, fetchAnalysisData]);
 
   const tabs = [
     { id: 'overview', label: 'Overview', icon: Target },
     { id: 'strengths', label: 'Analysis', icon: TrendingUp },
     { id: 'roadmap', label: 'Roadmap', icon: BookOpen },
     { id: 'insights', label: 'Resume Tips', icon: AlertCircle },
+    { id: 'interview', label: 'Mock Interview', icon: MessageSquare },
   ];
 
   if (loading) {
@@ -172,8 +143,8 @@ const ResultsPage = () => {
         </div>
 
         <div className="mb-8">
-          <div className="border-b border-gray-200 bg-white rounded-t-xl">
-            <nav className="flex space-x-8 px-6">
+          <div className="border-b border-gray-200 bg-white rounded-t-xl overflow-x-auto">
+            <nav className="flex space-x-8 px-6 min-w-max">
               {tabs.map((tab) => (
                 <button
                   key={tab.id}
@@ -196,7 +167,18 @@ const ResultsPage = () => {
           {activeTab === 'overview' && (
             <div className="grid lg:grid-cols-3 gap-8">
               <div className="lg:col-span-2">
-                <SkillMatchGauge score={analysisData.skillMatchScore} />
+                <SkillMatchGauge 
+                  score={analysisData.skillMatchScore} 
+                  sectionScores={analysisData.sectionScores}
+                  onViewRoadmap={() => {
+                    setActiveTab('roadmap');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  onViewInsights={() => {
+                    setActiveTab('insights');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                />
               </div>
               <div>
                 <Card className="p-6 border-0 bg-white/80 backdrop-blur-sm">
@@ -219,6 +201,15 @@ const ResultsPage = () => {
                       <span className="font-semibold text-purple-600">{analysisData.roadmap?.length || 0}</span>
                     </div>
                   </div>
+                  <div className="mt-8">
+                    <Button 
+                      className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                      onClick={() => setActiveTab('interview')}
+                    >
+                      <Zap className="w-4 h-4 mr-2 fill-white" />
+                      Try Mock Interview
+                    </Button>
+                  </div>
                 </Card>
               </div>
             </div>
@@ -232,11 +223,27 @@ const ResultsPage = () => {
           )}
 
           {activeTab === 'roadmap' && (
-            <LearningRoadmap roadmap={analysisData.roadmap || []} />
+            <AdaptiveRoadmap 
+              roadmap={analysisData.roadmap || []} 
+              resumeSkills={analysisData.strengths || []}
+              analysisId={id}
+            />
           )}
 
           {activeTab === 'insights' && (
-            <ResumeInsights insights={analysisData.resumeInsights || []} />
+            <ResumeInsights 
+              insights={analysisData.resumeInsights || []} 
+              score={analysisData.resumeScore || 0}
+            />
+          )}
+
+          {activeTab === 'interview' && (
+            <div className="max-w-4xl mx-auto py-4">
+              <MockInterview 
+                jobTitle={analysisData.jobTitle} 
+                missingSkills={analysisData.weaknesses || []} 
+              />
+            </div>
           )}
         </div>
       </div>

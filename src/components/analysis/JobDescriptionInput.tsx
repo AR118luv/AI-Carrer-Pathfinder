@@ -42,28 +42,28 @@ Responsibilities:
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between relative z-30">
         <label className="block text-sm font-medium text-gray-700">
           Job Description *
         </label>
         <button
           type="button"
           onClick={handleSampleClick}
-          className="flex items-center text-xs text-blue-600 hover:text-blue-800 transition-colors duration-200"
+          className="flex items-center text-xs text-blue-600 hover:text-blue-800 transition-colors duration-200 bg-white px-2 py-1 rounded-md shadow-sm border border-blue-50"
         >
           <Sparkles className="w-3 h-3 mr-1" />
           Use Sample
         </button>
       </div>
       
-      <div className="relative">
+      <div className="relative z-30">
         <textarea
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder="Paste the complete job posting here, including requirements, responsibilities, and qualifications..."
-          className="w-full h-64 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 resize-none"
+          className="w-full h-64 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 resize-none bg-white/50 backdrop-blur-sm"
         />
-        <Briefcase className="absolute top-3 right-3 w-5 h-5 text-gray-400" />
+        <Briefcase className="absolute top-3 right-3 w-5 h-5 text-gray-400 pointer-events-none" />
       </div>
       
       <div className="flex items-center justify-between text-sm">

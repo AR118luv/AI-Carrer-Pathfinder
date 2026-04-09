@@ -115,7 +115,11 @@ const LearningRoadmap: React.FC<LearningRoadmapProps> = ({ roadmap }) => {
                           </div>
                         </div>
                       </div>
-                      <Button size="sm" variant="outline">
+                      <Button 
+                        size="sm" 
+                        variant="outline"
+                        onClick={() => resource.url !== '#' && window.open(resource.url, '_blank')}
+                      >
                         <ExternalLink className="w-4 h-4 mr-1" />
                         View
                       </Button>

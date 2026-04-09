@@ -1,6 +1,8 @@
-import React from 'react';
-import { Lightbulb, AlertTriangle, CheckCircle } from 'lucide-react';
+import React, { useState } from 'react';
+import { Lightbulb, AlertTriangle, CheckCircle, Copy, Check } from 'lucide-react';
+import { toast } from '../ui/Toast';
 import Card from '../ui/Card';
+import Button from '../ui/Button';
 
 interface ResumeInsight {
   type: 'improvement' | 'strength' | 'warning';
@@ -10,9 +12,19 @@ interface ResumeInsight {
 
 interface ResumeInsightsProps {
   insights: ResumeInsight[];
+  score: number;
 }
 
-const ResumeInsights: React.FC<ResumeInsightsProps> = ({ insights }) => {
+const ResumeInsights: React.FC<ResumeInsightsProps> = ({ insights, score }) => {
+  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
+
+  const handleCopy = (text: string, index: number) => {
+    navigator.clipboard.writeText(text);
+    setCopiedIndex(index);
+    toast.success('Recommendation copied to clipboard!');
+    setTimeout(() => setCopiedIndex(null), 2000);
+  };
+
   const getInsightIcon = (type: string) => {
     switch (type) {
       case 'improvement': return AlertTriangle;
@@ -42,13 +54,21 @@ const ResumeInsights: React.FC<ResumeInsightsProps> = ({ insights }) => {
 
   return (
     <Card className="p-6 border-0 bg-white/80 backdrop-blur-sm">
-      <div className="flex items-center mb-6">
-        <div className="p-2 bg-blue-100 rounded-lg mr-3">
-          <Lightbulb className="w-6 h-6 text-blue-600" />
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center">
+          <div className="p-2 bg-blue-100 rounded-lg mr-3">
+            <Lightbulb className="w-6 h-6 text-blue-600" />
+          </div>
+          <div>
+            <h3 className="text-xl font-bold text-gray-900">Resume Insights</h3>
+            <p className="text-gray-600">AI-powered recommendations to improve your resume</p>
+          </div>
         </div>
-        <div>
-          <h3 className="text-xl font-bold text-gray-900">Resume Insights</h3>
-          <p className="text-gray-600">AI-powered recommendations to improve your resume</p>
+        <div className="text-right">
+          <div className={`text-2xl font-bold ${score >= 80 ? 'text-emerald-600' : score >= 60 ? 'text-orange-600' : 'text-red-600'}`}>
+            {score}/100
+          </div>
+          <div className="text-xs text-gray-500 uppercase font-semibold">Resume Score</div>
         </div>
       </div>
 
@@ -58,16 +78,32 @@ const ResumeInsights: React.FC<ResumeInsightsProps> = ({ insights }) => {
           return (
             <div
               key={index}
-              className={`p-4 rounded-lg border-2 ${getInsightColor(insight.type)} hover:shadow-sm transition-all duration-200`}
+              className={`p-4 rounded-lg border-2 ${getInsightColor(insight.type)} hover:shadow-sm transition-all duration-200 group`}
             >
-              <div className="flex items-start space-x-3">
-                <div className="flex-shrink-0 mt-0.5">
-                  <IconComponent className={`w-5 h-5 ${getInsightIconColor(insight.type)}`} />
+              <div className="flex items-start justify-between space-x-3">
+                <div className="flex items-start space-x-3">
+                  <div className="flex-shrink-0 mt-0.5">
+                    <IconComponent className={`w-5 h-5 ${getInsightIconColor(insight.type)}`} />
+                  </div>
+                  <div className="flex-1">
+                    <h4 className="font-semibold text-gray-900 mb-1">{insight.title}</h4>
+                    <p className="text-gray-700 text-sm leading-relaxed">{insight.description}</p>
+                  </div>
                 </div>
-                <div className="flex-1">
-                  <h4 className="font-semibold text-gray-900 mb-1">{insight.title}</h4>
-                  <p className="text-gray-700 text-sm leading-relaxed">{insight.description}</p>
-                </div>
+                {insight.type === 'improvement' && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                    onClick={() => handleCopy(insight.description, index)}
+                  >
+                    {copiedIndex === index ? (
+                      <Check className="w-4 h-4 text-emerald-600" />
+                    ) : (
+                      <Copy className="w-4 h-4 text-gray-400" />
+                    )}
+                  </Button>
+                )}
               </div>
             </div>
           );

@@ -62,12 +62,12 @@ const LoginPage = () => {
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="relative">
               <Input
-                label="Username"
+                label="Username or Email"
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 error={errors.username}
-                placeholder="Enter your username"
+                placeholder="Enter your username or email"
                 className="pl-10"
               />
               <Mail className="absolute left-3 top-9 w-4 h-4 text-gray-400" />
@@ -101,9 +101,9 @@ const LoginPage = () => {
                 />
                 <span className="ml-2 text-sm text-gray-600">Remember me</span>
               </label>
-              <a href="#" className="text-sm text-blue-600 hover:text-blue-800 transition-colors duration-200">
+              <Link to="/forgot-password" title="Forgot Password" className="text-sm text-blue-600 hover:text-blue-800 transition-colors duration-200">
                 Forgot password?
-              </a>
+              </Link>
             </div>
 
             <Button

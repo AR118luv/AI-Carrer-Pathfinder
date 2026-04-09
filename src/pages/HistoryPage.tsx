@@ -1,158 +1,85 @@
-import React, { useState, useEffect } from 'react';
-import { FileText, Calendar, TrendingUp, Eye, Trash2, Filter } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import { 
+  History, Calendar, Briefcase, 
+  Search, Trash2, TrendingUp, Target, Mail 
+} from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { supabase } from '../lib/supabase';
-import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
+import Card from '../components/ui/Card';
+import SkillRadarChart from '../components/history/SkillRadarChart';
+import ProgressTimeline from '../components/history/ProgressTimeline';
+import { toast } from 'react-hot-toast';
 
 interface AnalysisHistory {
   id: string;
   job_title: string;
   company: string;
-  skill_match_score: number;
+  skillMatchScore: number;
+  resumeScore: number;
+  resume_skills: string[];
+  missing_skills: string[];
+  sectionScores: Record<string, number>;
   created_at: string;
-  status: 'completed' | 'processing' | 'failed';
 }
 
 const HistoryPage = () => {
-  const [analyses, setAnalyses] = useState<AnalysisHistory[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState('all');
   const { user } = useAuth();
+  const [history, setHistory] = useState<AnalysisHistory[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
 
-  useEffect(() => {
-    fetchAnalysisHistory();
-  }, [user]);
-
-  const fetchAnalysisHistory = async () => {
-    if (!user) {
-      setLoading(false);
-      return;
-    }
+  const fetchHistory = useCallback(async () => {
+    if (!user?.email) return;
 
     try {
-      // First try Supabase
-      const { data, error } = await supabase
-        .from('analysis_reports')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
-
-      if (!error && data && data.length > 0) {
-        setAnalyses(data);
-        setLoading(false);
-        return;
+      const response = await fetch(`http://localhost:8000/api/v1/users/trend?email=${user?.email}`);
+      if (response.ok) {
+        const data = await response.json();
+        setHistory(data.trend || []);
       }
-
-      // Fallback to backend API
-      try {
-        const response = await fetch(`http://localhost:8002/api/v1/history/${user.id}`);
-        if (response.ok) {
-          const result = await response.json();
-          if (result.history && result.history.length > 0) {
-            setAnalyses(result.history.map((item: any) => ({
-              id: item.id,
-              job_title: item.job_title,
-              company: item.company,
-              skill_match_score: item.skill_match_score,
-              created_at: item.created_at,
-              status: 'completed' as const
-            })));
-            setLoading(false);
-            return;
-          }
-        }
-      } catch (apiError) {
-        console.error('Backend API error:', apiError);
-      }
-
-      // Fallback to localStorage
-      const storedAnalyses: AnalysisHistory[] = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && (key.startsWith('analysis_') || key.startsWith('analysis_db_'))) {
-          try {
-            const data = JSON.parse(localStorage.getItem(key) || '{}');
-            if (data.jobTitle) {
-              storedAnalyses.push({
-                id: key.replace('analysis_', '').replace('analysis_db_', ''),
-                job_title: data.jobTitle,
-                company: data.company || 'Unknown',
-                skill_match_score: data.skillMatchScore || 0,
-                created_at: data.createdAt || new Date().toISOString(),
-                status: 'completed'
-              });
-            }
-          } catch (e) {
-            console.error('Error parsing localStorage:', e);
-          }
-        }
-      }
-
-      if (storedAnalyses.length > 0) {
-        setAnalyses(storedAnalyses.sort((a, b) => 
-          new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-        ));
-      } else {
-        // Add mock data for demo
-        const mockData: AnalysisHistory[] = [
-          {
-            id: 'demo-1',
-            job_title: 'Senior Software Engineer',
-            company: 'TechCorp Inc.',
-            skill_match_score: 87,
-            created_at: new Date().toISOString(),
-            status: 'completed',
-          },
-          {
-            id: 'demo-2',
-            job_title: 'Full Stack Developer',
-            company: 'StartupXYZ',
-            skill_match_score: 72,
-            created_at: new Date(Date.now() - 86400000).toISOString(),
-            status: 'completed',
-          },
-          {
-            id: 'demo-3',
-            job_title: 'DevOps Engineer',
-            company: 'CloudTech',
-            skill_match_score: 65,
-            created_at: new Date(Date.now() - 172800000).toISOString(),
-            status: 'completed',
-          },
-        ];
-        setAnalyses(mockData);
-      }
-    } catch (error) {
-      console.error('Error fetching analysis history:', error);
+    } catch {
+      toast.error('Failed to architect your brand');
     } finally {
       setLoading(false);
     }
-  };
+  }, [user]);
 
-  const getScoreColor = (score: number) => {
-    if (score >= 80) return 'text-emerald-600 bg-emerald-100';
-    if (score >= 60) return 'text-yellow-600 bg-yellow-100';
-    return 'text-red-600 bg-red-100';
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'completed': return 'text-emerald-600 bg-emerald-100';
-      case 'processing': return 'text-blue-600 bg-blue-100';
-      case 'failed': return 'text-red-600 bg-red-100';
-      default: return 'text-gray-600 bg-gray-100';
+  useEffect(() => {
+    if (user?.email) {
+      fetchHistory();
     }
-  };
+  }, [user, fetchHistory]);
 
-  const filteredAnalyses = analyses.filter(analysis => {
-    if (filter === 'all') return true;
-    if (filter === 'high') return analysis.skill_match_score >= 80;
-    if (filter === 'medium') return analysis.skill_match_score >= 60 && analysis.skill_match_score < 80;
-    if (filter === 'low') return analysis.skill_match_score < 60;
-    return true;
-  });
+  const filteredHistory = history.filter(item => 
+    item.job_title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    item.company.toLowerCase().includes(searchTerm.toLowerCase())
+  ).sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+
+  // Aggregate data for Radar Chart (latest analysis)
+  const latest = history[history.length - 1] as any;
+  const scores = latest?.sectionScores || {};
+  
+  const radarData = [
+    { label: 'Technical', value: latest?.skillMatchScore || 0 },
+    { label: 'Soft Skills', value: scores.Skills || 70 },
+    { label: 'Experience', value: scores.Experience || latest?.resume_score || 0 },
+    { label: 'Education', value: scores.Education || 75 },
+    { label: 'Formatting', value: scores.Format || 80 },
+    { label: 'Market Fit', value: latest?.skillMatchScore ? Math.min(100, latest.skillMatchScore + 10) : 0 },
+  ];
+
+  // Data for Progress Timeline
+  const timelineData = history.map(h => ({
+    date: h.created_at,
+    score: h.skillMatchScore,
+    label: h.job_title
+  }));
+
+  const deleteAnalysis = async (id: string) => {
+    if (!window.confirm('Are you sure you want to delete this analysis?')) return;
+    setHistory(prev => prev.filter(item => item.id !== id));
+  };
 
   if (loading) {
     return (
@@ -163,132 +90,121 @@ const HistoryPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 py-8">
+    <div className="min-h-screen bg-slate-50 py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Analysis History</h1>
-          <p className="text-gray-600">Review your past career analyses and track your progress</p>
+        <div className="mb-8 flex items-center gap-3">
+          <History className="w-8 h-8 text-indigo-600" />
+          <h1 className="text-3xl font-bold text-gray-900">Career Journey Analytics</h1>
         </div>
 
-        {/* Filters and Actions */}
-        <div className="flex flex-col sm:flex-row justify-between items-center mb-8 space-y-4 sm:space-y-0">
-          <div className="flex items-center space-x-4">
-            <div className="flex items-center space-x-2">
-              <Filter className="w-4 h-4 text-gray-500" />
-              <select
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-                className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="all">All Analyses</option>
-                <option value="high">High Match (80%+)</option>
-                <option value="medium">Medium Match (60-79%)</option>
-                <option value="low">Low Match (&lt;60%)</option>
-              </select>
-            </div>
-          </div>
-          
-          <Link to="/analysis">
-            <Button className="bg-blue-600 hover:bg-blue-700">
-              New Analysis
-            </Button>
-          </Link>
-        </div>
-
-        {/* Analysis Grid */}
-        {filteredAnalyses.length > 0 ? (
-          <div className="grid gap-6">
-            {filteredAnalyses.map((analysis) => (
-              <Card key={analysis.id} className="p-6 border-0 bg-white/80 backdrop-blur-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-4">
-                    <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center">
-                      <FileText className="w-6 h-6 text-white" />
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-bold text-gray-900">{analysis.job_title}</h3>
-                      <p className="text-gray-600">{analysis.company}</p>
-                      <div className="flex items-center space-x-4 mt-2 text-sm text-gray-500">
-                        <div className="flex items-center">
-                          <Calendar className="w-4 h-4 mr-1" />
-                          {new Date(analysis.created_at).toLocaleDateString()}
-                        </div>
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(analysis.status)}`}>
-                          {analysis.status}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center space-x-6">
-                    <div className="text-center">
-                      <div className={`text-2xl font-bold ${getScoreColor(analysis.skill_match_score).split(' ')[0]}`}>
-                        {analysis.skill_match_score}%
-                      </div>
-                      <div className="text-sm text-gray-500">Match Score</div>
-                    </div>
-                    
-                    <div className="flex items-center space-x-2">
-                      <Link to={`/results/${analysis.id}`}>
-                        <Button size="sm" variant="outline">
-                          <Eye className="w-4 h-4 mr-1" />
-                          View
-                        </Button>
-                      </Link>
-                      <Button size="sm" variant="ghost" className="text-red-600 hover:text-red-700 hover:bg-red-50">
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </div>
+        {history.length > 0 ? (
+          <div className="grid lg:grid-cols-3 gap-8 mb-12">
+            <Card className="lg:col-span-2 p-6 border-0 bg-white/80 backdrop-blur-sm shadow-xl overflow-hidden">
+               <div className="w-full flex items-center justify-between mb-8">
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900">Progress Timeline</h3>
+                  <p className="text-[10px] text-gray-400 uppercase font-black tracking-widest">Skill Match Evolution</p>
                 </div>
-              </Card>
-            ))}
+                {history.length > 1 && (
+                  <div className="text-right">
+                    <span className="text-emerald-600 text-sm font-bold flex items-center gap-1">
+                      <TrendingUp className="w-4 h-4" />
+                      +{history[history.length-1].skillMatchScore - history[0].skillMatchScore}% Improvement
+                    </span>
+                  </div>
+                )}
+               </div>
+               <div className="flex justify-center">
+                 <ProgressTimeline data={timelineData} width={700} height={180} />
+               </div>
+            </Card>
+
+            <Card className="p-6 border-0 bg-white/80 backdrop-blur-sm shadow-xl flex flex-col items-center">
+              <div className="w-full mb-6">
+                <h3 className="text-lg font-bold text-gray-900">Latest Coverage</h3>
+                <p className="text-[10px] text-gray-400 uppercase font-black tracking-widest">6-Dimensional Analysis</p>
+              </div>
+              <SkillRadarChart data={radarData} size={250} />
+            </Card>
           </div>
         ) : (
-          <Card className="p-12 text-center border-0 bg-white/80 backdrop-blur-sm">
-            <FileText className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-            <h3 className="text-xl font-bold text-gray-900 mb-2">No Analyses Found</h3>
-            <p className="text-gray-600 mb-6">
-              {filter === 'all' 
-                ? "You haven't created any analyses yet. Start by uploading your resume!"
-                : "No analyses match your current filter. Try adjusting the filter or create a new analysis."
-              }
-            </p>
+          <Card className="p-12 text-center mb-12 border-dashed border-2 border-slate-200">
+            <Target className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+            <h3 className="text-xl font-bold text-gray-900 mb-2">No Analysis Data Yet</h3>
+            <p className="text-gray-500 mb-6">Start your first analysis to see your career journey visualizations.</p>
             <Link to="/analysis">
-              <Button className="bg-blue-600 hover:bg-blue-700">
-                Create Your First Analysis
-              </Button>
+              <Button className="bg-indigo-600 text-white">Start First Analysis</Button>
             </Link>
           </Card>
         )}
 
-        {/* Summary Stats */}
-        {filteredAnalyses.length > 0 && (
-          <Card className="mt-8 p-6 bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-200">
-            <h3 className="text-lg font-bold text-gray-900 mb-4">Your Progress Summary</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="text-center">
-                <div className="text-2xl font-bold text-blue-600 mb-1">
-                  {Math.round(filteredAnalyses.reduce((sum, a) => sum + a.skill_match_score, 0) / filteredAnalyses.length)}%
+        {/* History List */}
+        <div className="mb-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <h2 className="text-xl font-bold text-gray-900">Recent Reports</h2>
+          <div className="relative w-full sm:w-64">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Filter by title..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          {filteredHistory.map((item: AnalysisHistory) => (
+            <div 
+              key={item.id}
+              className="group p-4 bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-md hover:border-indigo-100 transition-all duration-300"
+            >
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex items-start gap-4">
+                  <div className={`p-3 rounded-xl flex-shrink-0 ${
+                    item.skillMatchScore >= 80 ? 'bg-emerald-100' : 'bg-amber-100'
+                  }`}>
+                    <Briefcase className={`w-6 h-6 ${
+                      item.skillMatchScore >= 80 ? 'text-emerald-600' : 'text-amber-600'
+                    }`} />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-gray-900 group-hover:text-indigo-600 transition-colors">{item.job_title}</h4>
+                    <p className="text-sm text-gray-500 font-medium">{item.company}</p>
+                    <div className="flex items-center gap-3 mt-1.5 text-xs text-gray-400 font-bold uppercase tracking-wider">
+                      <Calendar className="w-3.5 h-3.5" />
+                      {new Date(item.created_at).toLocaleDateString()}
+                    </div>
+                  </div>
                 </div>
-                <div className="text-sm text-gray-600">Average Score</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-emerald-600 mb-1">
-                  {filteredAnalyses.filter(a => a.skill_match_score >= 80).length}
+
+                <div className="flex items-center gap-4">
+                  <div className="text-right">
+                    <div className={`text-3xl font-black ${
+                      item.skillMatchScore >= 80 ? 'text-emerald-600' : 'text-amber-600'
+                    }`}>
+                      {item.skillMatchScore}%
+                    </div>
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Match</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Link to={`/results/${item.id}`}>
+                      <Button variant="outline" size="sm" className="border-slate-200 text-slate-600 font-bold">Details</Button>
+                    </Link>
+                    <Button variant="ghost" size="sm" onClick={() => deleteAnalysis(item.id)} className="text-gray-300 hover:text-red-500">
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
                 </div>
-                <div className="text-sm text-gray-600">High Matches</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-orange-600 mb-1">
-                  +{Math.floor(Math.random() * 20) + 10}%
-                </div>
-                <div className="text-sm text-gray-600">Improvement</div>
               </div>
             </div>
-          </Card>
-        )}
+          ))}
+          {filteredHistory.length === 0 && history.length > 0 && (
+            <div className="text-center py-12 text-gray-500">
+              No reports found for "{searchTerm}"
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

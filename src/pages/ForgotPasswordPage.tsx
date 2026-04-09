@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, Lock } from 'lucide-react';
+import { Mail, ArrowLeft, CheckCircle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
@@ -28,8 +28,8 @@ const ForgotPasswordPage = () => {
       } else {
         toast.success('Password reset email sent! Please check your inbox.');
       }
-    } catch (err) {
-      setError('Failed to send reset email.');
+    } catch {
+      toast.error('Failed to send reset email. Please try again.');
       toast.error('Failed to send reset email.');
     } finally {
       setLoading(false);

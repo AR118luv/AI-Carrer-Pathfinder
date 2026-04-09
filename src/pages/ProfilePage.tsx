@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { User, Mail, Briefcase, Calendar, Save, Edit3 } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { User, Save, Edit3, FileText, TrendingUp } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { supabase } from '../lib/supabase';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
@@ -21,70 +20,70 @@ const ProfilePage = () => {
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState(false);
 
-  useEffect(() => {
-    fetchProfile();
-  }, [user]);
-
-  const fetchProfile = async () => {
-    if (!user) return;
+  const fetchProfile = useCallback(async () => {
+    if (!user?.email) return;
 
     try {
-      const { data, error } = await supabase
-        .from('user_profiles')
-        .select('*')
-        .eq('id', user.id)
-        .single();
-
-      if (error && error.code !== 'PGRST116') {
-        throw error;
+      const response = await fetch(`http://localhost:8000/api/v1/profile?email=${user.email}`);
+      if (!response.ok) {
+        if (response.status === 404) {
+          // If profile doesn't exist, use basic user info
+          setProfile(prev => ({
+            ...prev,
+            full_name: user.fullName || '',
+            email: user.email || '',
+          }));
+        } else {
+          const data = await response.json();
+          setProfile(data);
+        }
       }
-
-      if (data) {
-        setProfile({
-          full_name: data.full_name || '',
-          email: data.email || user.email || '',
-          target_role: data.target_role || '',
-          bio: data.bio || '',
-          location: data.location || '',
-          experience_level: data.experience_level || '',
-        });
-      } else {
-        // Set default values if no profile exists
-        setProfile(prev => ({
-          ...prev,
-          email: user.email || '',
-        }));
-      }
-    } catch (error) {
-      console.error('Error fetching profile:', error);
+    } catch (err) {
+      console.error('Error fetching profile:', err);
       toast.error('Failed to load profile');
     } finally {
       setLoading(false);
     }
-  };
+  }, [user]);
 
-  const handleSave = async () => {
-    if (!user) return;
+  useEffect(() => {
+    if (user?.email) {
+      fetchProfile();
+    }
+  }, [user, fetchProfile]);
+
+  const handleSave = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!user?.email) return;
 
     setSaving(true);
     try {
-      const { error } = await supabase
-        .from('user_profiles')
-        .upsert([
-          {
-            id: user.id,
-            ...profile,
-            updated_at: new Date().toISOString(),
-          },
-        ], { onConflict: 'id' });
+      const response = await fetch(`http://localhost:8000/api/v1/profile?email=${user.email}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          full_name: profile.full_name,
+          target_role: profile.target_role,
+          bio: profile.bio,
+          location: profile.location,
+          experience_level: profile.experience_level
+        }),
+      });
 
-      if (error) throw error;
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || 'Failed to update profile');
+      }
 
       toast.success('Profile updated successfully!');
       setEditing(false);
+      // Refetch to sync state
+      await fetchProfile();
     } catch (error) {
       console.error('Error updating profile:', error);
-      toast.error('Failed to update profile');
+      toast.error(error instanceof Error ? error.message : 'Failed to update profile');
     } finally {
       setSaving(false);
     }
@@ -202,7 +201,8 @@ const ProfilePage = () => {
                     Cancel
                   </Button>
                   <Button
-                    onClick={handleSave}
+                    type="button"
+                    onClick={(e) => handleSave(e)}
                     disabled={saving}
                     className="bg-blue-600 hover:bg-blue-700"
                   >
@@ -226,7 +226,7 @@ const ProfilePage = () => {
                   <div>
                     <p className="text-sm text-gray-600">Member since</p>
                     <p className="font-medium text-gray-900">
-                      {user?.created_at ? new Date(user.created_at).toLocaleDateString() : 'Recently'}
+                      {user?.created_at ? new Date(user.created_at).toLocaleDateString() : 'Active User'}
                     </p>
                   </div>
                 </div>

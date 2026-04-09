@@ -1,7 +1,6 @@
-import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
-import { Toaster } from './components/ui/Toast';
+import { Toaster, ToastWrapper } from './components/ui/Toast';
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
 import LandingPage from './pages/LandingPage';
@@ -13,6 +12,8 @@ import ResultsPage from './pages/ResultsPage';
 import AdminPage from './pages/AdminPage';
 import ProfilePage from './pages/ProfilePage';
 import HistoryPage from './pages/HistoryPage';
+import PivotSimulatorPage from './pages/PivotSimulatorPage';
+import BrandArchitectPage from './pages/BrandArchitectPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import AdminRoute from './components/auth/AdminRoute';
@@ -21,7 +22,8 @@ function App() {
   return (
     <AuthProvider>
       <Router>
-        <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex flex-col">
+        <ToastWrapper>
+          <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex flex-col">
           <Header />
           <main className="flex-1">
             <Routes>
@@ -54,6 +56,16 @@ function App() {
                   <HistoryPage />
                 </ProtectedRoute>
               } />
+              <Route path="/pivot-simulator" element={
+                <ProtectedRoute>
+                  <PivotSimulatorPage />
+                </ProtectedRoute>
+              } />
+              <Route path="/brand-architect" element={
+                <ProtectedRoute>
+                  <BrandArchitectPage />
+                </ProtectedRoute>
+              } />
               <Route path="/admin" element={
                 <AdminRoute>
                   <AdminPage />
@@ -64,6 +76,7 @@ function App() {
           <Footer />
           <Toaster />
         </div>
+      </ToastWrapper>
       </Router>
     </AuthProvider>
   );

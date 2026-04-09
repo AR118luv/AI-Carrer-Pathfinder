@@ -7,7 +7,6 @@ import FileUpload from '../components/analysis/FileUpload';
 import JobDescriptionInput from '../components/analysis/JobDescriptionInput';
 import AnalysisProgress from '../components/analysis/AnalysisProgress';
 import { useAuth } from '../contexts/AuthContext';
-import { supabase } from '../lib/supabase';
 
 const AnalysisPage = () => {
   const navigate = useNavigate();
@@ -17,6 +16,17 @@ const AnalysisPage = () => {
   const [jobDescription, setJobDescription] = useState('');
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState('');
+
+  React.useEffect(() => {
+    const prefill = sessionStorage.getItem('prefill_job');
+    if (prefill) {
+      const { title, company, description } = JSON.parse(prefill);
+      // We can also prepend the title and company to the JD for better context
+      setJobDescription(`${title} at ${company}\n\n${description}`);
+      sessionStorage.removeItem('prefill_job');
+      setStep(2); // Jump to JD step if we have pre-fill
+    }
+  }, []);
 
   const handleFileUpload = (file: File) => {
     setResumeFile(file);
@@ -50,38 +60,43 @@ const AnalysisPage = () => {
       const data = await response.json();
       console.log('Response data:', data);
 
-      // Save analysis data to Supabase
-      const { data: savedAnalysis, error: saveError } = await supabase
-        .from('analysis_reports')
-        .insert([
-          {
-            user_id: user?.id,
-            job_title: data.jobTitle,
-            company: data.company,
-            skill_match_score: data.skillMatchScore,
-            resume_skills: data.strengths,
-            job_skills: data.strengths.concat(data.weaknesses),
-            missing_skills: data.weaknesses,
-            roadmap: data.roadmap,
-            resume_insights: data.resumeInsights,
+      // Save analysis data to Local Backend (SQLite)
+      try {
+        const saveResponse = await fetch('http://localhost:8000/api/v1/save-analysis', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
           },
-        ])
-        .select()
-        .single();
+            body: JSON.stringify({
+              user_id: user?.email || 'anonymous',
+              jobTitle: data.jobTitle,
+              company: data.company,
+              skillMatchScore: data.skillMatchScore,
+              resumeScore: data.resumeScore,
+              sectionScores: data.sectionScores,
+              resume_skills: data.strengths,
+              job_skills: data.strengths.concat(data.weaknesses),
+              missing_skills: data.weaknesses,
+              roadmap: data.roadmap,
+              resumeInsights: data.resumeInsights,
+            }),
+        });
 
-      if (saveError) {
+        if (saveResponse.ok) {
+          const saveData = await saveResponse.json();
+          console.log('Analysis saved to database:', saveData);
+          localStorage.setItem(`analysis_db_${saveData.analysis_id}`, JSON.stringify(data));
+          const resultId = saveData.analysis_id;
+          navigate(`/results/${resultId}`, { replace: true });
+        } else {
+          throw new Error('Failed to save analysis to backend');
+        }
+      } catch (saveError) {
         console.error('Error saving analysis:', saveError);
-        // Still proceed with localStorage as fallback
+        // Fallback to localStorage using the data's analysis_id
         localStorage.setItem(`analysis_${data.analysis_id}`, JSON.stringify(data));
-      } else {
-        console.log('Analysis saved to database:', savedAnalysis);
-        // Store the database ID for fetching
-        localStorage.setItem(`analysis_db_${savedAnalysis.id}`, JSON.stringify(data));
+        navigate(`/results/${data.analysis_id}`, { replace: true });
       }
-
-      // Navigate to results page with database ID if saved, otherwise use analysis_id
-      const resultId = savedAnalysis?.id || data.analysis_id;
-      navigate(`/results/${resultId}`, { replace: true });
     } catch (error) {
       console.error('Analysis error:', error);
       setError('Failed to analyze career kit. Please try again.');
@@ -90,7 +105,8 @@ const AnalysisPage = () => {
     }
   };
 
-  const canProceed = resumeFile && jobDescription.trim().length > 50;
+  const getWordCount = (text: string) => text.trim().split(/\s+/).filter(word => word.length > 0).length;
+  const canProceed = resumeFile && getWordCount(jobDescription) >= 50;
 
   if (analyzing) {
     return <AnalysisProgress />;
@@ -156,6 +172,21 @@ const AnalysisPage = () => {
               onFileUpload={handleFileUpload}
               uploadedFile={resumeFile}
             />
+            <div className="mt-4">
+              <Button
+                variant="outline"
+                className="w-full border-blue-200 text-blue-600 hover:bg-blue-50"
+                onClick={() => {
+                  const sampleText = "John Doe\nSoftware Engineer\nEmail: john@example.com\nSkills: React, TypeScript, Node.js, Python, SQL\nExperience: 5 years at TechCorp building scalable web apps. Advanced JavaScript and cloud infrastructure.";
+                  const blob = new Blob([sampleText], { type: 'text/plain' });
+                  const file = new File([blob], "sample_resume.txt", { type: 'text/plain' });
+                  setResumeFile(file);
+                }}
+              >
+                <FileText className="w-4 h-4 mr-2" />
+                Use Sample Resume
+              </Button>
+            </div>
           </Card>
 
           {/* Job Description */}

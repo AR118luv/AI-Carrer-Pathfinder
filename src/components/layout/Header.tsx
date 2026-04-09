@@ -64,6 +64,22 @@ const Header = () => {
                 >
                   History
                 </Link>
+                <Link
+                  to="/pivot-simulator"
+                  className={`font-medium transition-colors duration-200 ${
+                    isActive('/pivot-simulator') ? 'text-blue-600' : 'text-gray-700 hover:text-blue-600'
+                  }`}
+                >
+                  Pivot Simulator
+                </Link>
+                <Link
+                  to="/brand-architect"
+                  className={`font-medium transition-colors duration-200 ${
+                    isActive('/brand-architect') ? 'text-blue-600' : 'text-gray-700 hover:text-blue-600'
+                  }`}
+                >
+                  Brand Architect
+                </Link>
                 {isAdmin && (
                   <Link
                     to="/admin"
@@ -163,6 +179,20 @@ const Header = () => {
                     onClick={() => setMobileMenuOpen(false)}
                   >
                     History
+                  </Link>
+                  <Link
+                    to="/pivot-simulator"
+                    className="block font-medium text-gray-700 hover:text-blue-600 py-2"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    Pivot Simulator
+                  </Link>
+                  <Link
+                    to="/brand-architect"
+                    className="block font-medium text-gray-700 hover:text-blue-600 py-2"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    Brand Architect
                   </Link>
                   {isAdmin && (
                     <Link
