@@ -2,14 +2,14 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { 
   History, Calendar, Briefcase, 
-  Search, Trash2, TrendingUp, Target, Mail 
+  Search, Trash2, TrendingUp, Target 
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import SkillRadarChart from '../components/history/SkillRadarChart';
 import ProgressTimeline from '../components/history/ProgressTimeline';
-import { toast } from 'react-hot-toast';
+import { toast } from '../components/ui/Toast';
 
 interface AnalysisHistory {
   id: string;
